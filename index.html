@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Expense Tracker</title>
+</head>
+<body style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f5f5f5;">
+    
+    <h1 style="text-align: center; color: #333; margin-bottom: 30px;">My Expense Tracker</h1>
+    
+    <!-- Balance Section -->
+    <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <h2 style="text-align: center; margin: 0 0 10px 0; color: #666;">Total Balance</h2>
+        <div id="balance" style="text-align: center; font-size: 2em; font-weight: bold; color: #333;">$0.00</div>
+        <div style="display: flex; justify-content: space-between; margin-top: 15px;">
+            <div style="text-align: center;">
+                <div style="color: #666; font-size: 0.9em;">Income</div>
+                <div id="total-income" style="color: #28a745; font-weight: bold;">$0.00</div>
+            </div>
+            <div style="text-align: center;">
+                <div style="color: #666; font-size: 0.9em;">Expenses</div>
+                <div id="total-expenses" style="color: #dc3545; font-weight: bold;">$0.00</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Add Transaction Form -->
+    <div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <h3 style="margin: 0 0 15px 0; color: #333;">Add New Transaction</h3>
+        <form id="expense-form">
+            <div style="margin-bottom: 15px;">
+                <label style="display: block; margin-bottom: 5px; color: #333; font-weight: bold;">Description:</label>
+                <input type="text" id="description" placeholder="Enter description..." required 
+                       style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
+            </div>
+            
+            <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                <div style="flex: 1;">
+                    <label style="display: block; margin-bottom: 5px; color: #333; font-weight: bold;">Amount:</label>
+                    <input type="number" id="amount" placeholder="0.00" step="0.01" min="0" required 
+                           style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
+                </div>
+                <div style="flex: 1;">
+                    <label style="display: block; margin-bottom: 5px; color: #333; font-weight: bold;">Type:</label>
+                    <select id="type" required 
+                            style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; box-sizing: border-box;">
+                        <option value="">Select type</option>
+                        <option value="income">Income</option>
+                        <option value="expense">Expense</option>
+                    </select>
+                </div>
+            </div>
+            
+            <button type="submit" 
+                    style="width: 100%; padding: 12px; background: #007bff; color: white; border: none; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer;"
+                    onmouseover="this.style.background='#0056b3'" 
+                    onmouseout="this.style.background='#007bff'">
+                Add Transaction
+            </button>
+        </form>
+    </div>
+    
+    <!-- Transactions List -->
+    <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+        <h3 style="margin: 0 0 15px 0; color: #333;">Recent Transactions</h3>
+        <div id="transactions-list">
+            <div style="text-align: center; padding: 40px; color: #666;">
+                No transactions yet. Add your first transaction above!
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ExpenseTracker {
+            constructor() {
+                this.transactions = this.loadFromStorage();
+                this.initializeElements();
+                this.attachEventListeners();
+                this.renderTransactions();
+                this.updateBalance();
+            }
+
+            initializeElements() {
+                this.form = document.getElementById('expense-form');
+                this.descriptionInput = document.getElementById('description');
+                this.amountInput = document.getElementById('amount');
+                this.typeSelect = document.getElementById('type');
+                this.transactionsList = document.getElementById('transactions-list');
+                this.balanceElement = document.getElementById('balance');
+                this.totalIncomeElement = document.getElementById('total-income');
+                this.totalExpensesElement = document.getElementById('total-expenses');
+            }
+
+            attachEventListeners() {
+                this.form.addEventListener('submit', (e) => this.handleSubmit(e));
+            }
+
+            handleSubmit(e) {
+                e.preventDefault();
+                
+                const description = this.descriptionInput.value.trim();
+                const amount = parseFloat(this.amountInput.value);
+                const type = this.typeSelect.value;
+
+                if (!description || !amount || !type) {
+                    alert('Please fill in all fields');
+                    return;
+                }
+
+                if (amount <= 0) {
+                    alert('Amount must be greater than 0');
+                    return;
+                }
+
+                const transaction = {
+                    id: Date.now(),
+                    description,
+                    amount,
+                    type,
+                    date: new Date().toLocaleDateString()
+                };
+
+                this.addTransaction(transaction);
+                this.clearForm();
+            }
+
+            addTransaction(transaction) {
+                this.transactions.unshift(transaction);
+                this.saveToStorage();
+                this.renderTransactions();
+                this.updateBalance();
+            }
+
+            renderTransactions() {
+                if (this.transactions.length === 0) {
+                    this.transactionsList.innerHTML = `
+                        <div style="text-align: center; padding: 40px; color: #666;">
+                            No transactions yet. Add your first transaction above!
+                        </div>
+                    `;
+                    return;
+                }
+
+                const transactionsHTML = this.transactions.map(transaction => {
+                    const color = transaction.type === 'income' ? '#28a745' : '#dc3545';
+                    const sign = transaction.type === 'income' ? '+' : '-';
+                    
+                    return `
+                        <div style="display: flex; justify-content: space-between; align-items: center; padding: 15px; margin-bottom: 10px; background: #f8f9fa; border-radius: 4px; border-left: 4px solid ${color};">
+                            <div>
+                                <div style="font-weight: bold; color: #333;">${transaction.description}</div>
+                                <div style="font-size: 0.9em; color: #666;">${transaction.date}</div>
+                            </div>
+                            <div style="font-weight: bold; font-size: 1.1em; color: ${color};">
+                                ${sign}$${transaction.amount.toFixed(2)}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                this.transactionsList.innerHTML = transactionsHTML;
+            }
+
+            updateBalance() {
+                const totals = this.transactions.reduce(
+                    (acc, transaction) => {
+                        if (transaction.type === 'income') {
+                            acc.income += transaction.amount;
+                        } else {
+                            acc.expenses += transaction.amount;
+                        }
+                        return acc;
+                    },
+                    { income: 0, expenses: 0 }
+                );
+
+                const balance = totals.income - totals.expenses;
+
+                this.balanceElement.textContent = `$${balance.toFixed(2)}`;
+                this.balanceElement.style.color = balance >= 0 ? '#28a745' : '#dc3545';
+
+                this.totalIncomeElement.textContent = `$${totals.income.toFixed(2)}`;
+                this.totalExpensesElement.textContent = `$${totals.expenses.toFixed(2)}`;
+            }
+
+            clearForm() {
+                this.descriptionInput.value = '';
+                this.amountInput.value = '';
+                this.typeSelect.value = '';
+            }
+
+            saveToStorage() {
+                localStorage.setItem('expense-tracker-data', JSON.stringify(this.transactions));
+            }
+
+            loadFromStorage() {
+                const data = localStorage.getItem('expense-tracker-data');
+                return data ? JSON.parse(data) : [];
+            }
+        }
+
+        // Initialize the expense tracker when the DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new ExpenseTracker();
+        });
+    </script>
+</body>
+</html>
